@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Un Universo para Ti, Orliannys ♥</title>
+
+    <!-- Vista previa para WhatsApp y redes sociales -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Un Universo para Ti, Orliannys ♥">
+    <meta property="og:description" content="Una galaxia interactiva hecha especialmente para ti, con un mensaje en cada estrella. Ábrelo y explora nuestro universo.">
+    <meta name="theme-color" content="#05030a">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,600&family=Dancing+Script:wght@600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Three.js r128 & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #030108;
+            font-family: 'Inter', sans-serif;
+            color: #f8f1e7;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+        canvas:active {
+            cursor: grabbing;
+        }
+
+        .font-romantic {
+            font-family: 'Dancing Script', cursive;
+        }
+        .font-serif-elegant {
+            font-family: 'Cormorant Garamond', serif;
+        }
+
+        /* Contenedor de etiquetas flotantes sincronizadas con el espacio 3D */
+        #labels-container {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 10;
+        }
+
+        .love-label {
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            padding: 7px 14px;
+            border-radius: 999px;
+            background: rgba(15, 8, 28, 0.58);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 206, 130, 0.42);
+            color: #ffe9c2;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            white-space: nowrap;
+            box-shadow: 0 0 18px rgba(255, 165, 80, 0.22), inset 0 0 10px rgba(255, 210, 150, 0.08);
+            text-shadow: 0 0 8px rgba(255, 190, 100, 0.65);
+            transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+            user-select: none;
+            will-change: transform, opacity;
+        }
+
+        .love-label:hover, .love-label:active {
+            background: rgba(48, 16, 42, 0.85);
+            border-color: rgba(255, 224, 150, 0.95);
+            box-shadow: 0 0 26px rgba(255, 170, 90, 0.55), 0 0 10px rgba(244, 114, 182, 0.35);
+            color: #ffffff;
+            z-index: 30;
+        }
+
+        .love-label .heart-dot {
+            color: #fb7185;
+            margin-left: 5px;
+            font-size: 12px;
+        }
+
+        @media (max-width: 640px) {
+            .love-label {
+                font-size: 13px;
+                padding: 5px 11px;
+            }
+        }
+
+        /* Estilo cristal espacial para modales y controles */
+        .cosmic-glass {
+            background: rgba(12, 7, 22, 0.72);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 210, 140, 0.28);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 30px rgba(245, 158, 11, 0.12);
+        }
+
+        /* Animación de entrada para los modales */
+        @keyframes modalPop {
+            0% {
+                opacity: 0;
+                transform: scale(0.92) translateY(12px);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        .modal-animate {
+            animation: modalPop 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Destello sutil al hacer clic en un mensaje */
+        @keyframes sparkleBurst {
+            0% { transform: scale(0.4); opacity: 1; }
+            100% { transform: scale(2.8); opacity: 0; }
+        }
+        .sparkle-ring {
+            position: fixed;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 2px solid #ffd580;
+            box-shadow: 0 0 20px #fb923c;
+            pointer-events: none;
+            z-index: 60;
+            transform: translate(-50%, -50%);
+            animation: sparkleBurst 0.55s ease-out forwards;
+        }
+
+        /* Botones inferiores */
+        .ctrl-btn {
+            transition: all 0.22s ease;
+        }
+        .ctrl-btn:hover {
+            background: rgba(255, 200, 120, 0.16);
+            border-color: rgba(255, 215, 140, 0.65);
+            transform: translateY(-1px);
+        }
+        .ctrl-btn:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Contenedor principal del render 3D -->
+    <div id="webgl-container" class="fixed inset-0 z-0"></div>
+
+    <!-- Mensajes de amor flotantes proyectados en 3D -->
+    <div id="labels-container"></div>
+
+    <!-- Encabezado minimalista -->
+    <header class="fixed top-0 left-0 right-0 z-20 pointer-events-none flex flex-col items-center pt-5 px-4 text-center">
+        <h1 class="font-romantic text-3xl sm:text-5xl text-amber-100 drop-shadow-[0_0_16px_rgba(255,190,100,0.65)] tracking-wide">
+            Un Universo para Ti, Orliannys
+        </h1>
+        <p class="text-[11px] sm:text-xs text-amber-200/75 mt-1 tracking-widest uppercase">
+            Arrastra para explorar · Toca cada mensaje flotante
+        </p>
+    </header>
+
+    <!-- Barra de controles minimalista en la parte inferior -->
+    <nav class="fixed bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 sm:gap-3 px-3 py-2 rounded-full cosmic-glass max-w-[95vw]">
+        <button id="btn-toggle-rotate" class="ctrl-btn flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm text-amber-100 border border-amber-200/20 whitespace-nowrap cursor-pointer" title="Pausar o reanudar rotación">
+            <i id="icon-rotate" class="fas fa-pause text-amber-300"></i>
+            <span id="text-rotate" class="hidden sm:inline">Pausar</span>
+        </button>
+
+        <button id="btn-journey" class="ctrl-btn flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm text-amber-100 border border-amber-200/20 whitespace-nowrap cursor-pointer" title="Acercar al agujero negro">
+            <i id="icon-journey" class="fas fa-meteor text-orange-300"></i>
+            <span id="text-journey">Viaje al centro</span>
+        </button>
+
+        <button id="btn-final-letter" class="ctrl-btn flex items-center gap-1.5 px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-medium bg-gradient-to-r from-amber-600/80 via-rose-600/80 to-amber-600/80 text-white border border-amber-300/60 shadow-[0_0_18px_rgba(244,114,182,0.35)] whitespace-nowrap cursor-pointer">
+            <i class="fas fa-envelope-open-text text-amber-100"></i>
+            <span>Carta final</span>
+        </button>
+    </nav>
+
+    <!-- Modal de dedicatoria extendida al tocar un mensaje flotante -->
+    <div id="message-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div class="cosmic-glass modal-animate relative w-full max-w-md rounded-3xl p-6 sm:p-8 text-center border border-amber-300/40">
+            <button id="close-message-modal" class="absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center text-amber-200/70 hover:text-white hover:bg-white/10 transition cursor-pointer" aria-label="Cerrar">
+                <i class="fas fa-times"></i>
+            </button>
+
+            <div class="w-12 h-12 mx-auto mb-4 rounded-full bg-gradient-to-br from-amber-400/30 to-rose-500/30 border border-amber-300/50 flex items-center justify-center text-amber-200 text-xl shadow-[0_0_20px_rgba(251,191,36,0.3)]">
+                <i id="modal-icon" class="fas fa-star"></i>
+            </div>
+
+            <h2 id="modal-title" class="font-romantic text-3xl sm:text-4xl text-amber-200 mb-3 leading-snug"></h2>
+            <p id="modal-body" class="font-serif-elegant text-lg sm:text-xl text-amber-50/90 leading-relaxed mb-6"></p>
+
+            <button id="btn-ok-message" class="px-6 py-2.5 rounded-full bg-gradient-to-r from-amber-500/80 to-rose-500/80 hover:from-amber-400 hover:to-rose-400 text-white text-sm font-medium border border-amber-200/50 transition cursor-pointer">
+                Seguir explorando ✨
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal de Carta Final -->
+    <div id="letter-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md">
+        <div class="cosmic-glass modal-animate relative w-full max-w-lg rounded-3xl p-7 sm:p-9 text-center border border-amber-300/50 max-h-[90vh] overflow-y-auto">
+            <button id="close-letter-modal" class="absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center text-amber-200/70 hover:text-white hover:bg-white/10 transition cursor-pointer" aria-label="Cerrar">
+                <i class="fas fa-times"></i>
+            </button>
+
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-300/40 text-amber-200 text-xs uppercase tracking-widest mb-4">
+                <i class="fas fa-infinity text-rose-400"></i>
+                <span>Para ti, Orliannys</span>
+            </div>
+
+            <h2 class="font-romantic text-4xl sm:text-5xl text-amber-200 mb-4 leading-tight">
+                ¿Volvemos a escribir nuestra historia?
+            </h2>
+
+            <div class="font-serif-elegant text-lg sm:text-xl text-amber-50/90 leading-relaxed space-y-3 text-left sm:text-center mb-7">
+                <p>
+                    Así como toda galaxia gira alrededor de una fuerza que lo mantiene todo unido, mis pensamientos siempre terminan regresando a ti.
+                </p>
+                <p>
+                    Me pierdo en el brillo de tus ojos, en tu sonrisa que ilumina hasta los días más grises, y en la certeza de que eres mi razón de ser. Te extraño, te quiero muchísimo y sueño con volver a compartir cada estrella contigo.
+                </p>
+                <p class="italic text-amber-200">
+                    "En cualquier universo, en cualquier vida, siempre te elegiría a ti."
+                </p>
+            </div>
+
+            <div id="letter-response" class="hidden mb-5 p-4 rounded-2xl bg-rose-500/15 border border-rose-300/40 text-amber-100 font-serif-elegant text-xl">
+                ¡Gracias por iluminar mi universo, Orliannys! ♥✨
+            </div>
+
+            <div id="letter-actions" class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <button id="btn-accept-story" class="w-full sm:w-auto px-7 py-3 rounded-full bg-gradient-to-r from-amber-500 via-rose-500 to-amber-500 text-white font-semibold text-sm sm:text-base shadow-[0_0_24px_rgba(244,114,182,0.45)] border border-amber-200/70 hover:scale-105 transition cursor-pointer">
+                    ¡Sí, escribamos nuestra historia! ♥
+                </button>
+                <button id="btn-close-story" class="w-full sm:w-auto px-6 py-3 rounded-full bg-white/10 hover:bg-white/20 text-amber-100 text-sm border border-amber-200/30 transition cursor-pointer">
+                    Volver a la galaxia
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =====================================================================
+           1. DATOS DE LOS MENSAJES FLOTANTES
+        ===================================================================== */
+        const loveMessages = [
+            {
+                text: "Orliannys, eres mi universo entero",
+                icon: "fa-globe",
+                title: "Mi universo entero",
+                body: "Si pudiera reunir cada galaxia, cada nebulosa y cada estrella del cielo, ninguna tendría el brillo que tú traes a mi vida cada día.",
+                radius: 10.5,
+                angle: 0.3,
+                height: 2.3,
+                speed: 0.08
+            },
+            {
+                text: "Me pierdo en el brillo de tus ojos",
+                icon: "fa-eye",
+                title: "Tus ojos",
+                body: "Tus ojos tienen algo imposible de explicar: basta mirarlos un segundo para sentir calma, perder la noción del tiempo y recordar por qué me enamoré de ti.",
+                radius: 8.8,
+                angle: 1.5,
+                height: -1.8,
+                speed: 0.095
+            },
+            {
+                text: "Eres mi razón de ser, hoy y siempre",
+                icon: "fa-heart",
+                title: "Mi razón de ser",
+                body: "No importa qué tan difícil se ponga el camino; saber que estás en mi vida le da sentido a todo y me motiva a ser una mejor persona cada día.",
+                radius: 12.2,
+                angle: 2.6,
+                height: 1.9,
+                speed: 0.07
+            },
+            {
+                text: "En cada estrella te busco, en cada mirada me pierdo",
+                icon: "fa-star",
+                title: "En cada estrella",
+                body: "A veces miro el cielo de noche y siento que cada luz me recuerda una risa tuya, una conversación bonita o un abrazo que quiero volver a repetir.",
+                radius: 13.5,
+                angle: 3.7,
+                height: -2.2,
+                speed: 0.062
+            },
+            {
+                text: "Tu sonrisa ilumina hasta los rincones más oscuros",
+                icon: "fa-sun",
+                title: "Tu sonrisa",
+                body: "Ni un agujero negro podría absorber la luz de tu sonrisa. Eres capaz de alegrar el día entero con solo aparecer y sonreír.",
+                radius: 9.6,
+                angle: 4.8,
+                height: 2.6,
+                speed: 0.088
+            },
+            {
+                text: "Hay historias que merecen seguir escribiéndose",
+                icon: "fa-feather-pointed",
+                title: "Nuestra historia",
+                body: "Lo que vivimos juntos fue demasiado bonito como para dejarlo en pausa. Aún nos quedan infinitos capítulos, risas y recuerdos por construir.",
+                radius: 11.4,
+                angle: 5.7,
+                height: -1.5,
+                speed: 0.076
+            },
+            {
+                text: "Te amo, Orliannys",
+                icon: "fa-infinity",
+                title: "Te amo, Orliannys",
+                body: "Hoy, mañana y en cada vuelta que dé esta galaxia: te quiero y te amo con todo mi corazón.",
+                radius: 7.4,
+                angle: 0.9,
+                height: 3.1,
+                speed: 0.11
+            }
+        ];
+
+        /* =====================================================================
+           2. UTILIDADES DE TEXTURAS PROCEDURALES (SIN IMÁGENES EXTERNAS)
+        ===================================================================== */
+        function createRadialGlowTexture(stops) {
+            const size = 256;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            const gradient = ctx.createRadialGradient(
+                size / 2, size / 2, 0,
+                size / 2, size / 2, size / 2
+            );
+            stops.forEach(s => gradient.addColorStop(s.offset, s.color));
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, size, size);
+            const texture = new THREE.CanvasTexture(canvas);
+            return texture;
+        }
+
+        const starTexture = createRadialGlowTexture([
+            { offset: 0.0, color: 'rgba(255, 255, 255, 1)' },
+            { offset: 0.25, color: 'rgba(255, 240, 210, 0.85)' },
+            { offset: 0.6, color: 'rgba(255, 190, 120, 0.2)' },
+            { offset: 1.0, color: 'rgba(0, 0, 0, 0)' }
+        ]);
+
+        const blackHoleHaloTexture = createRadialGlowTexture([
+            { offset: 0.0, color: 'rgba(0, 0, 0, 0)' },
+            { offset: 0.28, color: 'rgba(255, 248, 220, 0.95)' },
+            { offset: 0.36, color: 'rgba(255, 175, 70, 0.85)' },
+            { offset: 0.52, color: 'rgba(220, 95, 30, 0.35)' },
+            { offset: 0.78, color: 'rgba(130, 45, 75, 0.10)' },
+            { offset: 1.0, color: 'rgba(0, 0, 0, 0)' }
+        ]);
+
+        /* =====================================================================
+           3. ESCENA, CÁMARA, RENDER Y CONTROLES
+        ===================================================================== */
+        const container = document.getElementById('webgl-container');
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x030108, 0.012);
+
+        const camera = new THREE.PerspectiveCamera(
+            58,
+            window.innerWidth / window.innerHeight,
+            0.1,
+            250
+        );
+        camera.position.set(0, 8.5, 20.5);
+
+        const renderer = new THREE.WebGLRenderer({
+            antialias: true,
+            powerPreference: 'high-performance'
+        });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setClearColor(0x030108, 1);
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.enablePan = false;
+        controls.minDistance = 4.2;
+        controls.maxDistance = 42;
+        controls.autoRotate = true;
+        controls.autoRotateSpeed = 0.35;
+
+        // Grupo principal inclinado para vista cinematográfica de la galaxia
+        const universeGroup = new THREE.Group();
+        universeGroup.rotation.z = 0.18;
+        universeGroup.rotation.x = 0.12;
+        scene.add(universeGroup);
+
+        /* =====================================================================
+           4. ESTRELLAS LEJANAS DE FONDO
+        ===================================================================== */
+        function createBackgroundStars() {
+            const count = 4200;
+            const positions = new Float32Array(count * 3);
+            const colors = new Float32Array(count * 3);
+
+            const starPalette = [
+                new THREE.Color('#ffffff'),
+                new THREE.Color('#ffe9c6'),
+                new THREE.Color('#cfe4ff'),
+                new THREE.Color('#f7d1ff'),
+                new THREE.Color('#ffd6d6')
+            ];
+
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3;
+                const r = 45 + Math.random() * 110;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+
+                positions[i3] = r * Math.sin(phi) * Math.cos(theta);
+                positions[i3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+                positions[i3 + 2] = r * Math.cos(phi);
+
+                const color = starPalette[Math.floor(Math.random() * starPalette.length)];
+                const brightness = 0.55 + Math.random() * 0.45;
+                colors[i3] = color.r * brightness;
+                colors[i3 + 1] = color.g * brightness;
+                colors[i3 + 2] = color.b * brightness;
+            }
+
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            const mat = new THREE.PointsMaterial({
+                size: 0.42,
+                map: starTexture,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.85,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+
+            return new THREE.Points(geo, mat);
+        }
+
+        scene.add(createBackgroundStars());
+
+        /* =====================================================================
+           5. AGUJERO NEGRO REALISTA (HORIZONTE, HALO DE LENTE Y DISCO DE ACRECIÓN)
+        ===================================================================== */
+        const blackHoleGroup = new THREE.Group();
+        universeGroup.add(blackHoleGroup);
+
+        // Esfera negra absoluta (Horizonte de sucesos)
+        const eventHorizonGeo = new THREE.SphereGeometry(1.55, 64, 64);
+        const eventHorizonMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+        const eventHorizon = new THREE.Mesh(eventHorizonGeo, eventHorizonMat);
+        blackHoleGroup.add(eventHorizon);
+
+        // Anillo de fotones brillante pegado al horizonte
+        const photonRingGeo = new THREE.RingGeometry(1.58, 1.72, 96);
+        const photonRingMat = new THREE.MeshBasicMaterial({
+            color: 0xfff0cc,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.92,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+        const photonRing = new THREE.Mesh(photonRingGeo, photonRingMat);
+        blackHoleGroup.add(photonRing);
+
+        // Halo de lente gravitacional (Sprite siempre mirando a la cámara)
+        const haloSpriteMat = new THREE.SpriteMaterial({
+            map: blackHoleHaloTexture,
+            transparent: true,
+            opacity: 0.95,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+        const haloSprite = new THREE.Sprite(haloSpriteMat);
+        haloSprite.scale.set(9.2, 9.2, 1);
+        blackHoleGroup.add(haloSprite);
+
+        // Anillo vertical de lente gravitacional (efecto Gargantua / Interstellar)
+        const lensedArcGeo = new THREE.TorusGeometry(2.02, 0.22, 24, 96);
+        const lensedArcMat = new THREE.MeshBasicMaterial({
+            color: 0xffb357,
+            transparent: true,
+            opacity: 0.26,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+        const lensedArc = new THREE.Mesh(lensedArcGeo, lensedArcMat);
+        lensedArc.rotation.x = Math.PI * 0.42;
+        blackHoleGroup.add(lensedArc);
+
+        // Disco de acreción giratorio de partículas densas
+        function createAccretionDisk() {
+            const count = 6500;
+            const positions = new Float32Array(count * 3);
+            const colors = new Float32Array(count * 3);
+
+            const innerColor = new THREE.Color('#fff6d6');
+            const midColor = new THREE.Color('#ff9d3b');
+            const outerColor = new THREE.Color('#c0396b');
+
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3;
+                const radius = 1.72 + Math.pow(Math.random(), 1.65) * 3.8;
+                const angle = Math.random() * Math.PI * 2;
+                const spreadY = (Math.random() - 0.5) * 0.18 * (1 - (radius - 1.72) / 4.2);
+
+                positions[i3] = Math.cos(angle) * radius;
+                positions[i3 + 1] = spreadY;
+                positions[i3 + 2] = Math.sin(angle) * radius;
+
+                const t = (radius - 1.72) / 3.8;
+                const c = new THREE.Color();
+                if (t < 0.45) {
+                    c.lerpColors(innerColor, midColor, t / 0.45);
+                } else {
+                    c.lerpColors(midColor, outerColor, (t - 0.45) / 0.55);
+                }
+
+                colors[i3] = c.r;
+                colors[i3 + 1] = c.g;
+                colors[i3 + 2] = c.b;
+            }
+
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            const mat = new THREE.PointsMaterial({
+                size: 0.19,
+                map: starTexture,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.88,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+
+            return new THREE.Points(geo, mat);
+        }
+
+        const accretionDisk = createAccretionDisk();
+        blackHoleGroup.add(accretionDisk);
+
+        /* =====================================================================
+           6. GALAXIA ESPIRAL 3D (BRAZOS, TONOS DORADO, AZUL, VIOLETA Y ROSA)
+        ===================================================================== */
+        function createSpiralGalaxy() {
+            const count = 22000;
+            const arms = 5;
+            const maxRadius = 18.5;
+            const spin = 1.45;
+
+            const positions = new Float32Array(count * 3);
+            const colors = new Float32Array(count * 3);
+
+            const colorCore = new THREE.Color('#ffdca2');
+            const colorBlue = new THREE.Color('#5a8dee');
+            const colorViolet = new THREE.Color('#9f6bff');
+            const colorPink = new THREE.Color('#f472b6');
+
+            for (let i = 0; i < count; i++) {
+                const i3 = i * 3;
+                const radius = 3.2 + Math.pow(Math.random(), 1.35) * (maxRadius - 3.2);
+                const armAngle = ((i % arms) / arms) * Math.PI * 2;
+                const spinAngle = radius * spin * 0.22;
+
+                const scatterFactor = 0.26 + (radius / maxRadius) * 0.9;
+                const randomX = (Math.pow(Math.random(), 2.2) * (Math.random() < 0.5 ? 1 : -1)) * scatterFactor * 2.1;
+                const randomY = (Math.pow(Math.random(), 2.4) * (Math.random() < 0.5 ? 1 : -1)) * (0.35 + (1 - radius / maxRadius) * 0.9);
+                const randomZ = (Math.pow(Math.random(), 2.2) * (Math.random() < 0.5 ? 1 : -1)) * scatterFactor * 2.1;
+
+                positions[i3] = Math.cos(armAngle + spinAngle) * radius + randomX;
+                positions[i3 + 1] = randomY;
+                positions[i3 + 2] = Math.sin(armAngle + spinAngle) * radius + randomZ;
+
+                const t = (radius - 3.2) / (maxRadius - 3.2);
+                const c = new THREE.Color();
+
+                if (t < 0.35) {
+                    c.lerpColors(colorCore, Math.random() < 0.35 ? colorPink : colorBlue, t / 0.35);
+                } else if (t < 0.7) {
+                    c.lerpColors(colorBlue, colorViolet, (t - 0.35) / 0.35);
+                } else {
+                    c.lerpColors(colorViolet, colorPink, (t - 0.7) / 0.3);
+                }
+
+                // Pequeñas estrellas blancas brillantes aleatorias
+                if (Math.random() > 0.94) {
+                    c.set('#ffffff');
+                }
+
+                colors[i3] = c.r;
+                colors[i3 + 1] = c.g;
+                colors[i3 + 2] = c.b;
+            }
+
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            const mat = new THREE.PointsMaterial({
+                size: 0.24,
+                map: starTexture,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.85,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+
+            return new THREE.Points(geo, mat);
+        }
+
+        const galaxy = createSpiralGalaxy();
+        universeGroup.add(galaxy);
+
+        /* =====================================================================
+           7. ETIQUETAS DE AMOR FLOTANTES SINCRONIZADAS CON 3D
+        ===================================================================== */
+        const labelsContainer = document.getElementById('labels-container');
+        const labelNodes = [];
+
+        loveMessages.forEach((msg, index) => {
+            const el = document.createElement('button');
+            el.type = 'button';
+            el.className = 'love-label';
+            el.innerHTML = `${msg.text}<span class="heart-dot">♥</span>`;
+
+            el.addEventListener('click', (e) => {
+                spawnSparkle(e.clientX, e.clientY);
+                openMessageModal(msg);
+            });
+
+            labelsContainer.appendChild(el);
+            labelNodes.push({
+                el,
+                data: msg,
+                angle: msg.angle,
+                worldPos: new THREE.Vector3()
+            });
+        });
+
+        function spawnSparkle(x, y) {
+            const ring = document.createElement('div');
+            ring.className = 'sparkle-ring';
+            ring.style.left = `${x}px`;
+            ring.style.top = `${y}px`;
+            document.body.appendChild(ring);
+            setTimeout(() => ring.remove(), 600);
+        }
+
+        /* =====================================================================
+           8. MODALES Y CONTROLES DE INTERFAZ
+        ===================================================================== */
+        const messageModal = document.getElementById('message-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalBody = document.getElementById('modal-body');
+        const modalIcon = document.getElementById('modal-icon');
+
+        function openMessageModal(msg) {
+            modalTitle.textContent = msg.title;
+            modalBody.textContent = msg.body;
+            modalIcon.className = `fas ${msg.icon}`;
+            messageModal.classList.remove('hidden');
+        }
+
+        function closeMessageModal() {
+            messageModal.classList.add('hidden');
+        }
+
+        document.getElementById('close-message-modal').addEventListener('click', closeMessageModal);
+        document.getElementById('btn-ok-message').addEventListener('click', closeMessageModal);
+        messageModal.addEventListener('click', (e) => {
+            if (e.target === messageModal) closeMessageModal();
+        });
+
+        // Carta final
+        const letterModal = document.getElementById('letter-modal');
+        const letterResponse = document.getElementById('letter-response');
+        const letterActions = document.getElementById('letter-actions');
+
+        document.getElementById('btn-final-letter').addEventListener('click', () => {
+            letterModal.classList.remove('hidden');
+        });
+        document.getElementById('close-letter-modal').addEventListener('click', () => {
+            letterModal.classList.add('hidden');
+        });
+        document.getElementById('btn-close-story').addEventListener('click', () => {
+            letterModal.classList.add('hidden');
+        });
+        letterModal.addEventListener('click', (e) => {
+            if (e.target === letterModal) letterModal.classList.add('hidden');
+        });
+        document.getElementById('btn-accept-story').addEventListener('click', (e) => {
+            spawnSparkle(e.clientX, e.clientY);
+            letterResponse.classList.remove('hidden');
+            letterActions.innerHTML = `
+                <button id="btn-back-accepted" class="px-7 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-rose-500 text-white text-sm font-semibold border border-amber-200/70 transition cursor-pointer">
+                    Seguir mirando nuestro universo ✨
+                </button>
+            `;
+            document.getElementById('btn-back-accepted').addEventListener('click', () => {
+                letterModal.classList.add('hidden');
+            });
+        });
+
+        // Botón Pausar / Reanudar rotación
+        let isPaused = false;
+        const btnToggleRotate = document.getElementById('btn-toggle-rotate');
+        const iconRotate = document.getElementById('icon-rotate');
+        const textRotate = document.getElementById('text-rotate');
+
+        btnToggleRotate.addEventListener('click', () => {
+            isPaused = !isPaused;
+            controls.autoRotate = !isPaused;
+            if (isPaused) {
+                iconRotate.className = 'fas fa-play text-amber-300';
+                textRotate.textContent = 'Reanudar';
+            } else {
+                iconRotate.className = 'fas fa-pause text-amber-300';
+                textRotate.textContent = 'Pausar';
+            }
+        });
+
+        // Botón Viaje al centro (zoom suave hacia el agujero negro)
+        let isJourneyActive = false;
+        const targetCameraPos = new THREE.Vector3(0, 8.5, 20.5);
+        const btnJourney = document.getElementById('btn-journey');
+        const textJourney = document.getElementById('text-journey');
+        const iconJourney = document.getElementById('icon-journey');
+
+        btnJourney.addEventListener('click', () => {
+            isJourneyActive = !isJourneyActive;
+            if (isJourneyActive) {
+                targetCameraPos.set(0, 2.6, 7.6);
+                textJourney.textContent = 'Alejar vista';
+                iconJourney.className = 'fas fa-expand text-amber-300';
+            } else {
+                targetCameraPos.set(0, 8.5, 20.5);
+                textJourney.textContent = 'Viaje al centro';
+                iconJourney.className = 'fas fa-meteor text-orange-300';
+            }
+        });
+
+        // Si el usuario arrastra manualmente, cancela el lerp automático del viaje
+        let isUserDragging = false;
+        controls.addEventListener('start', () => {
+            isUserDragging = true;
+        });
+
+        /* =====================================================================
+           9. RESPONSIVIDAD Y BUCLE DE ANIMACIÓN
+        ===================================================================== */
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        });
+
+        const clock = new THREE.Clock();
+        const tempVec = new THREE.Vector3();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.getElapsedTime();
+
+            // Orientar el anillo de fotones siempre hacia la cámara
+            photonRing.lookAt(camera.position);
+
+            if (!isPaused) {
+                accretionDisk.rotation.y -= delta * 0.45;
+                galaxy.rotation.y -= delta * 0.045;
+                lensedArc.rotation.z += delta * 0.15;
+            }
+
+            // Zoom suave cuando se activa "Viaje al centro"
+            if (!isUserDragging && isJourneyActive) {
+                camera.position.lerp(targetCameraPos, 0.025);
+            } else if (!isUserDragging && !isJourneyActive && textJourney.textContent === 'Viaje al centro') {
+                // Mantiene distancia cómoda sin pelear con el usuario
+            }
+
+            controls.update();
+
+            // Actualizar posición 2D de cada mensaje flotante
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+
+            labelNodes.forEach((node) => {
+                if (!isPaused) {
+                    node.angle += delta * node.data.speed;
+                }
+
+                // Coordenadas en el espacio del grupo inclinado
+                const bob = Math.sin(elapsed * 1.1 + node.data.angle * 2) * 0.35;
+                node.worldPos.set(
+                    Math.cos(node.angle) * node.data.radius,
+                    node.data.height + bob,
+                    Math.sin(node.angle) * node.data.radius
+                );
+                node.worldPos.applyMatrix4(universeGroup.matrixWorld);
+
+                tempVec.copy(node.worldPos).project(camera);
+
+                // Ocultar si está detrás de la cámara
+                if (tempVec.z > 1) {
+                    node.el.style.opacity = '0';
+                    node.el.style.pointerEvents = 'none';
+                    return;
+                }
+
+                const screenX = (tempVec.x * 0.5 + 0.5) * width;
+                const screenY = (-tempVec.y * 0.5 + 0.5) * height;
+                const dist = camera.position.distanceTo(node.worldPos);
+                const scale = THREE.MathUtils.clamp(16 / dist, 0.68, 1.08);
+                const opacity = THREE.MathUtils.clamp(1.25 - dist / 42, 0.45, 0.98);
+
+                node.el.style.transform = `translate(-50%, -50%) translate(${screenX}px, ${screenY}px) scale(${scale})`;
+                node.el.style.opacity = opacity.toFixed(2);
+                node.el.style.zIndex = String(Math.round(100 - dist));
+                node.el.style.pointerEvents = 'auto';
+            });
+
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            animate();
+        };
+    </script>
+</body>
+</html>
